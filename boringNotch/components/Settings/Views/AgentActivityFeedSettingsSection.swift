@@ -73,7 +73,7 @@ struct AgentActivityFeedSettingsSection: View {
             } else {
                 ForEach(monitor.quotas) { quota in
                     HStack {
-                        Text("\(AgentActivity.displayName(for: quota.source)) · \(quota.label)")
+                        Text("\(AgentActivity.displayName(for: quota.source)) · \(QuotaLiveActivity.localizedLabel(quota.label))")
                         Spacer()
                         Text(QuotaLiveActivity.helpText(for: quota))
                             .font(.caption)

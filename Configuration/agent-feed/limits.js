@@ -21,11 +21,68 @@ function writeAtomically(path, text) {
   return $(text).writeToFileAtomicallyEncodingError(path, true, $.NSUTF8StringEncoding, null);
 }
 
+// "Session" for 5-hour windows, "Weekly" for 7-day ones; Boring Notch
+// translates these two labels.
+function windowLabel(minutes) {
+  if (minutes === 300) return { kind: 'session', label: 'Session' };
+  if (minutes === 10080) return { kind: 'weekly', label: 'Weekly' };
+  if (typeof minutes === 'number' && minutes > 0) {
+    const hours = Math.round(minutes / 60);
+    return { kind: hours + 'h', label: hours >= 48 ? Math.round(hours / 24) + 'd' : hours + 'h' };
+  }
+  return { kind: 'limit', label: 'Limit' };
+}
+
+function quotaRecord(source, label, window, updatedAt) {
+  if (!window || typeof window.usedPercent !== 'number' || !isFinite(window.usedPercent)) return null;
+  const record = {
+    v: 1,
+    kind: 'quota',
+    source: source,
+    label: clean(label, 24),
+    usedPercent: Math.max(0, Math.min(100, window.usedPercent)),
+    updatedAt: updatedAt,
+  };
+  if (window.resetsAt) record.resetsAt = window.resetsAt;
+  return record;
+}
+
+// CodexBar app's shared cache (Settings → shareUsageWithCLI): the numbers the
+// app already fetched with its own sign-in. Reading it starts no fetch, so
+// no browser cookies or Keychain items are ever touched for this.
+function writeFromAppCache(cache, feedDir) {
+  let written = 0;
+  cache.entries.forEach(function (entry) {
+    if (!entry || !entry.usage) return;
+    const source = safeId(entry.provider || '');
+    if (!source) return;
+    const usage = entry.usage;
+    const records = [];
+    ['primary', 'secondary', 'tertiary'].forEach(function (slot) {
+      const window = usage[slot];
+      if (!window) return;
+      const name = windowLabel(window.windowMinutes);
+      records.push([name.kind, quotaRecord(source, name.label, window, usage.updatedAt)]);
+    });
+    (usage.extraRateWindows || []).forEach(function (extra) {
+      if (!extra || !extra.window) return;
+      records.push([safeId(extra.id || 'extra'), quotaRecord(source, extra.title || 'Limit', extra.window, usage.updatedAt)]);
+    });
+    records.forEach(function (pair) {
+      if (!pair[1]) return;
+      const id = safeId('limits-' + source + '-' + pair[0]);
+      if (writeAtomically(feedDir + '/' + id + '.json', JSON.stringify(pair[1]) + '\n')) written += 1;
+    });
+  });
+  return 'wrote ' + written + ' quota record(s)';
+}
+
 function run(argv) {
   const snapshotPath = argv[0], feedDir = argv[1];
   const text = $.NSString.stringWithContentsOfFileEncodingError(snapshotPath, $.NSUTF8StringEncoding, null);
   if (text.isNil()) throw new Error('cannot read snapshot');
   const snapshot = JSON.parse(text.js);
+  if (Array.isArray(snapshot.entries)) return writeFromAppCache(snapshot, feedDir);
   if (snapshot.schemaVersion !== 1 || !Array.isArray(snapshot.providers)) throw new Error('unsupported snapshot');
 
   let written = 0;

@@ -15,8 +15,8 @@ Cada módulo se instala por separado y se puede quitar cuando quieras.
 
 ## 1. Activar el feed en la app
 
-1. Abre **Ajustes → Notificaciones → Activity feed**.
-2. Activa **Show coding agents in the notch**.
+1. Abre **Ajustes → Notificaciones → Feed de actividad**.
+2. Activa **Mostrar los agentes de código en el notch**.
 3. Elige la carpeta `~/.local/state/boring-notch-feed`. Si no existe, el primer módulo que instales la crea.
 
 ## 2. Instalar módulos
@@ -41,25 +41,32 @@ copia en `~/.local/share/boring-notch-feed/`, y los hooks apuntan a esa copia.
 | --- | --- |
 | `claude-code` | Agrega 4 hooks a `~/.claude/settings.json` y conserva los tuyos. |
 | `codex` | Configura `notify` en `~/.codex/config.toml`. Si ya tenías otro programa en `notify`, sigue funcionando: notch-feed registra el evento y luego lo llama. Al desinstalar, se restaura tu línea original. |
-| `limits` | Crea un LaunchAgent que corre `codexbar dashboard` cada 10 minutos. |
+| `limits` | Crea un LaunchAgent que cada 5 minutos copia los límites desde la caché compartida de CodexBar. |
 | `approvals` | Agrega un hook `PermissionRequest` a `~/.claude/settings.json`. |
 | `github` | Crea un LaunchAgent que consulta tus PR abiertas cada 5 minutos, en solo lectura. |
 
 ### Límites del plan
 
 Los límites salen de [CodexBar](https://github.com/steipete/CodexBar), una app libre (MIT)
-que ya sabe leerlos. Instala CodexBar, inicia sesión allí en Claude y Codex, y luego instala
-el módulo `limits`.
+que ya sabe leerlos. Instala CodexBar, inicia sesión allí en Claude y Codex, y activa
+`"shareUsageWithCLI": true` en `~/.config/codexbar/config.json`. Con eso, la app de
+CodexBar deja los porcentajes en
+`~/Library/Application Support/CodexBar/CLIUsageCache/usage.json`. Luego instala el
+módulo `limits`.
 
-El módulo no lee tokens ni cookies: solo convierte lo que imprime CodexBar. Además, quita
-el correo de la cuenta, los créditos y los costos.
+El módulo solo lee ese archivo: no inicia consultas, no lee tokens ni cookies y no toca
+el navegador. Tampoco copia el correo de la cuenta, los créditos ni los costos.
+
+Si prefieres no activar esa opción, `BORING_NOTCH_LIMITS_USE_CLI=1` usa
+`codexbar dashboard`. Ojo: en modo automático, CodexBar puede leer los límites de Claude
+desde las cookies de tu navegador.
 
 En Ajustes eliges desde qué porcentaje aparece el aviso en el notch. Por defecto es 80 %.
 
 ### Aprobaciones
 
 1. Instala el módulo `approvals`.
-2. En la app, activa **Answer approval requests in the notch**.
+2. En la app, activa **Responder solicitudes de aprobación en el notch**.
 
 Cuando Claude Code vaya a pedirte permiso, el notch muestra la herramienta y el comando. Si
 el comando es largo, se corta y termina en «…». Tienes 45 segundos para elegir *Allow* o *Deny*.
@@ -89,6 +96,16 @@ atómica: se escribe un temporal y luego se usa `mv`.
   Tu módulo debe aceptar una decisión solo antes de `expiresAt`.
 - Mientras las aprobaciones están activas, la app renueva `.boring-notch-approvals` cada
   10 segundos. Si ese archivo tiene más de un minuto, no esperes respuesta.
+
+## Idiomas
+
+La app muestra estos textos en el idioma de tu Mac: español, portugués de Brasil, francés,
+alemán, italiano, japonés y chino simplificado. Para otros idiomas usa el inglés. Puedes
+elegir el idioma solo para Boring Notch en **Configuración del Sistema → General → Idioma
+y región → Aplicaciones**.
+
+El instalador `notch-feed` habla español o inglés, según el primer idioma de tu Mac.
+`BORING_NOTCH_LANG=en` o `BORING_NOTCH_LANG=es` lo fijan.
 
 ## Requisitos
 

@@ -224,7 +224,7 @@ struct QuotaLiveActivity: View {
         }
         .frame(height: vm.effectiveClosedNotchHeight)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(String(localized: "\(AgentActivity.displayName(for: quota.source)) \(quota.label) limit \(Int(quota.usedPercent.rounded())) percent used"))
+        .accessibilityLabel(String(localized: "\(AgentActivity.displayName(for: quota.source)) \(QuotaLiveActivity.localizedLabel(quota.label)) limit \(Int(quota.usedPercent.rounded())) percent used"))
         .help(QuotaLiveActivity.helpText(for: quota))
     }
 
@@ -236,13 +236,24 @@ struct QuotaLiveActivity: View {
         }
     }
 
+    /// Modules write English labels; the common ones are shown translated.
+    static func localizedLabel(_ label: String) -> String {
+        switch label.lowercased() {
+        case "session": return String(localized: "Session", comment: "A 5-hour plan limit window")
+        case "weekly": return String(localized: "Weekly", comment: "A 7-day plan limit window")
+        case "limit": return String(localized: "Limit", comment: "A plan limit with no known window")
+        default: return label
+        }
+    }
+
     static func helpText(for quota: QuotaReading) -> String {
         let name = AgentActivity.displayName(for: quota.source)
+        let label = localizedLabel(quota.label)
         let used = Int(quota.usedPercent.rounded())
         guard let resetsAt = quota.resetsAt else {
-            return String(localized: "\(name) · \(quota.label): \(used)% used")
+            return String(localized: "\(name) · \(label): \(used)% used")
         }
         let reset = resetsAt.formatted(.relative(presentation: .named))
-        return String(localized: "\(name) · \(quota.label): \(used)% used, resets \(reset)")
+        return String(localized: "\(name) · \(label): \(used)% used, resets \(reset)")
     }
 }

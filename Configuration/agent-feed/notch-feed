@@ -36,6 +36,23 @@ APPROVAL_HEARTBEAT="$FEED_DIR/.boring-notch-approvals"
 APPROVAL_TIMEOUT="${BORING_NOTCH_APPROVAL_TIMEOUT:-45}"
 PAYLOAD=""
 
+# ------------------------------------------------------------- language
+
+# Messages follow the Mac's first preferred language (English or Spanish);
+# BORING_NOTCH_LANG=en|es overrides it. Hooks print nothing either way.
+ui_language() {
+	if [ -n "${BORING_NOTCH_LANG:-}" ]; then
+		printf '%s' "$BORING_NOTCH_LANG"
+		return
+	fi
+	defaults read -g AppleLanguages 2>/dev/null | sed -n '2p' | tr -d ' "' | cut -c1-2
+}
+UI_LANG=""
+t() { # t <english> <spanish>
+	[ -n "$UI_LANG" ] || UI_LANG=$(ui_language)
+	case $UI_LANG in es*) printf '%s\n' "$2" ;; *) printf '%s\n' "$1" ;; esac
+}
+
 # ---------------------------------------------------------------- helpers
 
 now_iso() { date -u +%Y-%m-%dT%H:%M:%SZ; }
@@ -99,14 +116,14 @@ project_from_payload() {
 
 confirm() { # confirm <question>; honours --yes
 	[ "$ASSUME_YES" = 1 ] && return 0
-	printf '%s [y/N] ' "$1"
+	printf '%s %s ' "$1" "$(t '[y/N]' '[s/N]')"
 	read -r answer
 	case $answer in y | Y | yes | YES | s | S | si | SI) return 0 ;; *) return 1 ;; esac
 }
 
 backup() { # backup <file>
 	[ -f "$1" ] || return 0
-	cp -p "$1" "$1.bak-notch-feed-$(date +%Y%m%d%H%M%S)" && echo "Backup: $1.bak-notch-feed-…"
+	cp -p "$1" "$1.bak-notch-feed-$(date +%Y%m%d%H%M%S)" && t "Backup: $1.bak-notch-feed-…" "Respaldo: $1.bak-notch-feed-…"
 }
 
 # ------------------------------------------------------------ hook: event
@@ -205,18 +222,34 @@ cmd_approve() {
 # already handles each provider's sign-in. This module never reads any
 # credential: it only converts CodexBar's dashboard snapshot.
 cmd_limits() {
+	ensure_feed_dir || return 1
+	script="$FEED_HOME/limits.js"
+	[ -f "$script" ] || script="$(dirname "$0")/limits.js"
+
+	# Preferred: the cache the CodexBar app shares when "shareUsageWithCLI"
+	# is on. Reading it starts no fetch and touches no credentials.
+	cache="$HOME/Library/Application Support/CodexBar/CLIUsageCache/usage.json"
+	if [ -f "$cache" ] && [ ! -L "$cache" ]; then
+		osascript -l JavaScript "$script" "$cache" "$FEED_DIR" >/dev/null 2>&1
+		return 0
+	fi
+
+	# Opt-in fallback: ask CodexBar's CLI for a fresh snapshot. Its Claude
+	# "auto" source may import browser cookies, so it is off unless asked.
+	[ "${BORING_NOTCH_LIMITS_USE_CLI:-0}" = 1 ] || {
+		t "notch-feed: turn on CodexBar's shareUsageWithCLI (or set BORING_NOTCH_LIMITS_USE_CLI=1)" \
+			"notch-feed: activa shareUsageWithCLI en CodexBar (o usa BORING_NOTCH_LIMITS_USE_CLI=1)" >&2
+		return 0
+	}
 	codexbar=$(command -v codexbar 2>/dev/null)
 	[ -n "$codexbar" ] || for candidate in /opt/homebrew/bin/codexbar /usr/local/bin/codexbar \
 		/Applications/CodexBar.app/Contents/Helpers/CodexBarCLI; do
 		[ -x "$candidate" ] && codexbar=$candidate && break
 	done
-	[ -n "$codexbar" ] || { echo "notch-feed: CodexBar CLI not found" >&2; return 1; }
-
-	ensure_feed_dir || return 1
+	[ -n "$codexbar" ] || { t "notch-feed: CodexBar CLI not found" "notch-feed: no encontré la CLI de CodexBar" >&2; return 1; }
 	snapshot=$(mktemp "$FEED_DIR/.snapshot.XXXXXX") || return 1
 	if "$codexbar" dashboard --no-cost --identity redacted --timeout 60 >"$snapshot" 2>/dev/null; then
-		osascript -l JavaScript "$FEED_HOME/limits.js" "$snapshot" "$FEED_DIR" >/dev/null 2>&1 ||
-			osascript -l JavaScript "$(dirname "$0")/limits.js" "$snapshot" "$FEED_DIR" >/dev/null 2>&1
+		osascript -l JavaScript "$script" "$snapshot" "$FEED_DIR" >/dev/null 2>&1
 	fi
 	rm -f "$snapshot"
 	return 0
@@ -232,7 +265,7 @@ cmd_github() {
 	[ -n "$gh" ] || for candidate in /opt/homebrew/bin/gh /usr/local/bin/gh; do
 		[ -x "$candidate" ] && gh=$candidate && break
 	done
-	[ -n "$gh" ] || { echo "notch-feed: gh not found" >&2; return 1; }
+	[ -n "$gh" ] || { t "notch-feed: gh not found" "notch-feed: no encontré gh" >&2; return 1; }
 
 	query='query { viewer { pullRequests(states: OPEN, first: 20, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number reviewDecision repository { name } commits(last: 1) { nodes { commit { statusCheckRollup { state } } } } } } } }'
 	"$gh" api graphql -f query="$query" \
@@ -327,7 +360,7 @@ codex_config() { # codex_config <add|remove>
 	fi
 	mkdir -p "$(dirname "$config")"
 	if [ -f "$config" ] && grep -qF "$SELF" "$config"; then
-		echo "Codex is already set up."
+		t "Codex is already set up." "Codex ya está configurado."
 		return 0
 	fi
 	existing=""
@@ -338,12 +371,14 @@ codex_config() { # codex_config <add|remove>
 		# Only a one-line array of plain strings can be chained safely.
 		inner=$(printf '%s' "$existing" | sed -n 's/^[[:space:]]*notify[[:space:]]*=[[:space:]]*\[\(.*\)\][[:space:]]*$/\1/p')
 		if [ -z "$inner" ] || [ "$(grep -cE '^[[:space:]]*notify[[:space:]]*=' "$config")" != 1 ]; then
-			echo "Codex has a 'notify' setting this installer cannot chain safely:" >&2
+			t "Codex has a 'notify' setting this installer cannot chain safely:" \
+				"Codex tiene un 'notify' que este instalador no puede encadenar con seguridad:" >&2
 			echo "  $existing" >&2
 			return 1
 		fi
 		printf '%s\n' "$existing" >"$saved"
-		echo "Your current notify program keeps running; notch-feed calls it after recording the event."
+		t "Your current notify program keeps running; notch-feed calls it after recording the event." \
+			"Tu programa notify actual sigue funcionando: notch-feed lo llama después de registrar el evento."
 		awk -v line="$ours, \"--then\", $inner]" \
 			'!done && /^[[:space:]]*notify[[:space:]]*=/ { print line; done = 1; next } { print }' \
 			"$config" >"$config.tmp-notch-feed"
@@ -355,11 +390,16 @@ codex_config() { # codex_config <add|remove>
 
 describe() {
 	case $1 in
-	claude-code) echo "Adds hooks to ${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json so the notch shows when Claude Code is waiting for you or has finished." ;;
-	codex) echo "Sets 'notify' in ${CODEX_HOME:-$HOME/.codex}/config.toml so the notch shows when a Codex turn finishes. An existing notify program is kept and still called." ;;
-	limits) echo "Runs CodexBar's CLI every 10 minutes (LaunchAgent) to show your Claude and Codex plan limits. Requires CodexBar." ;;
-	approvals) echo "Adds a PermissionRequest hook so Claude Code can ask in the notch before running a tool. Turn on 'Answer approval requests' in Boring Notch too. Unanswered requests fall back to Claude's own prompt." ;;
-	github) echo "Checks your open GitHub pull requests every 5 minutes (LaunchAgent, read-only, uses your gh sign-in)." ;;
+	claude-code) t "Adds hooks to ${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json so the notch shows when Claude Code is waiting for you or has finished." \
+		"Agrega hooks a ${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json para que el notch muestre cuándo Claude Code te espera o terminó." ;;
+	codex) t "Sets 'notify' in ${CODEX_HOME:-$HOME/.codex}/config.toml so the notch shows when a Codex turn finishes. An existing notify program is kept and still called." \
+		"Configura 'notify' en ${CODEX_HOME:-$HOME/.codex}/config.toml para que el notch muestre cuándo termina un turno de Codex. Si ya tenías un programa notify, se conserva y se sigue llamando." ;;
+	limits) t "Every 5 minutes (LaunchAgent) copies your Claude and Codex plan limits from CodexBar's shared cache. Requires CodexBar with shareUsageWithCLI turned on." \
+		"Cada 5 minutos (LaunchAgent) copia los límites de tu plan de Claude y Codex desde la caché compartida de CodexBar. Necesita CodexBar con shareUsageWithCLI activado." ;;
+	approvals) t "Adds a PermissionRequest hook so Claude Code can ask in the notch before running a tool. Turn on 'Answer approval requests' in Boring Notch too. Unanswered requests fall back to Claude's own prompt." \
+		"Agrega un hook PermissionRequest para que Claude Code te pregunte en el notch antes de usar una herramienta. Activa también 'Responder solicitudes de aprobación' en Boring Notch. Si no respondes, Claude te pregunta como siempre." ;;
+	github) t "Checks your open GitHub pull requests every 5 minutes (LaunchAgent, read-only, uses your gh sign-in)." \
+		"Revisa tus pull requests abiertas de GitHub cada 5 minutos (LaunchAgent, solo lectura, usa tu sesión de gh)." ;;
 	*) return 1 ;;
 	esac
 }
@@ -368,41 +408,43 @@ cmd_install() {
 	module=${1:-}
 	describe "$module" >/dev/null || { usage; return 1; }
 	describe "$module"
-	echo "Feed folder: $FEED_DIR"
-	confirm "Install the '$module' module?" || { echo "Nothing changed."; return 0; }
+	t "Feed folder: $FEED_DIR" "Carpeta del feed: $FEED_DIR"
+	confirm "$(t "Install the '$module' module?" "¿Instalar el módulo '$module'?")" || { t "Nothing changed." "No se cambió nada."; return 0; }
 	install_files || return 1
 	case $module in
 	claude-code) claude_settings add activity ;;
 	codex) codex_config add ;;
-	limits) launch_agent load limits 600 ;;
+	limits) launch_agent load limits 300 ;;
 	approvals) claude_settings add approvals ;;
 	github) launch_agent load github 300 ;;
-	esac && echo "Installed '$module'. In Boring Notch choose this folder: $FEED_DIR"
+	esac && t "Installed '$module'. In Boring Notch choose this folder: $FEED_DIR" \
+		"Módulo '$module' instalado. En Boring Notch elige esta carpeta: $FEED_DIR"
 }
 
 cmd_uninstall() {
 	module=${1:-}
 	describe "$module" >/dev/null || { usage; return 1; }
-	confirm "Remove the '$module' module?" || { echo "Nothing changed."; return 0; }
+	confirm "$(t "Remove the '$module' module?" "¿Quitar el módulo '$module'?")" || { t "Nothing changed." "No se cambió nada."; return 0; }
 	case $module in
 	claude-code) claude_settings remove activity ;;
 	codex) codex_config remove ;;
 	limits) launch_agent unload limits ;;
 	approvals) claude_settings remove approvals ;;
 	github) launch_agent unload github ;;
-	esac && echo "Removed '$module'."
+	esac && t "Removed '$module'." "Módulo '$module' quitado."
 }
 
 cmd_status() {
-	echo "Feed folder:    $FEED_DIR"
-	echo "Install folder: $FEED_HOME"
+	t "Feed folder:    $FEED_DIR" "Carpeta del feed:      $FEED_DIR"
+	t "Install folder: $FEED_HOME" "Carpeta de instalación: $FEED_HOME"
+	yes_word=$(t installed instalado)
 	settings="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json"
 	config="${CODEX_HOME:-$HOME/.codex}/config.toml"
-	grep -q "event claude-code" "$settings" 2>/dev/null && echo "  claude-code  installed" || echo "  claude-code  -"
-	grep -qF "$SELF" "$config" 2>/dev/null && echo "  codex        installed" || echo "  codex        -"
-	[ -f "$HOME/Library/LaunchAgents/$LABEL_PREFIX.limits.plist" ] && echo "  limits       installed" || echo "  limits       -"
-	grep -q "approve claude-code" "$settings" 2>/dev/null && echo "  approvals    installed" || echo "  approvals    -"
-	[ -f "$HOME/Library/LaunchAgents/$LABEL_PREFIX.github.plist" ] && echo "  github       installed" || echo "  github       -"
+	grep -q "event claude-code" "$settings" 2>/dev/null && echo "  claude-code  $yes_word" || echo "  claude-code  -"
+	grep -qF "$SELF" "$config" 2>/dev/null && echo "  codex        $yes_word" || echo "  codex        -"
+	[ -f "$HOME/Library/LaunchAgents/$LABEL_PREFIX.limits.plist" ] && echo "  limits       $yes_word" || echo "  limits       -"
+	grep -q "approve claude-code" "$settings" 2>/dev/null && echo "  approvals    $yes_word" || echo "  approvals    -"
+	[ -f "$HOME/Library/LaunchAgents/$LABEL_PREFIX.github.plist" ] && echo "  github       $yes_word" || echo "  github       -"
 }
 
 usage() {
