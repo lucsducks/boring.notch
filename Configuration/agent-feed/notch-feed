@@ -115,6 +115,17 @@ cmd_event() {
 	source_name=$(safe_id "${1:-}")
 	state=${2:-}
 	[ $# -ge 2 ] && shift 2
+
+	# Codex allows one notify program. When one was already set up, the
+	# installer chains it: `event codex done --then <program> <args…> <json>`.
+	# Codex appends its JSON as the last argument; pass everything on.
+	if [ "${1:-}" = --then ] && [ $# -ge 2 ]; then
+		shift
+		for last in "$@"; do :; done
+		("$@" >/dev/null 2>&1 &)
+		set -- "$last"
+	fi
+
 	[ -n "$source_name" ] || return 0
 	case $state in running | waiting | done | error | clear) ;; *) return 0 ;; esac
 	read_payload "${1:-}"
@@ -299,12 +310,19 @@ EOF
 
 codex_config() { # codex_config <add|remove>
 	config="${CODEX_HOME:-$HOME/.codex}/config.toml"
-	line="notify = [\"$SELF\", \"event\", \"codex\", \"done\"]"
+	saved="$FEED_HOME/codex-previous-notify"
+	ours="notify = [\"$SELF\", \"event\", \"codex\", \"done\""
 	if [ "$1" = remove ]; then
 		[ -f "$config" ] || return 0
 		grep -qF "$SELF" "$config" || return 0
 		backup "$config"
-		grep -vF "$SELF" "$config" >"$config.tmp-notch-feed" && mv "$config.tmp-notch-feed" "$config"
+		# Put back the notify line that was there before, if any.
+		if [ -s "$saved" ]; then
+			awk -v self="$SELF" -v previous="$(cat "$saved")" \
+				'index($0, self) { print previous; next } { print }' "$config" >"$config.tmp-notch-feed"
+		else
+			grep -vF "$SELF" "$config" >"$config.tmp-notch-feed"
+		fi && mv "$config.tmp-notch-feed" "$config" && rm -f "$saved"
 		return 0
 	fi
 	mkdir -p "$(dirname "$config")"
@@ -312,22 +330,33 @@ codex_config() { # codex_config <add|remove>
 		echo "Codex is already set up."
 		return 0
 	fi
-	if [ -f "$config" ] && grep -qE '^[[:space:]]*notify[[:space:]]*=' "$config"; then
-		echo "Codex already has a 'notify' program in $config." >&2
-		echo "Codex supports only one; add this one by hand if you want it:" >&2
-		echo "  $line" >&2
-		return 1
-	fi
+	existing=""
+	[ -f "$config" ] && existing=$(grep -E '^[[:space:]]*notify[[:space:]]*=' "$config" | head -n 1)
 	backup "$config"
-	# Top-level keys must come before any [table] in TOML.
-	{ printf '%s\n' "$line"; [ -f "$config" ] && cat "$config"; } >"$config.tmp-notch-feed" &&
-		mv "$config.tmp-notch-feed" "$config"
+	if [ -n "$existing" ]; then
+		# Keep the current program working: ours runs first, then calls it.
+		# Only a one-line array of plain strings can be chained safely.
+		inner=$(printf '%s' "$existing" | sed -n 's/^[[:space:]]*notify[[:space:]]*=[[:space:]]*\[\(.*\)\][[:space:]]*$/\1/p')
+		if [ -z "$inner" ] || [ "$(grep -cE '^[[:space:]]*notify[[:space:]]*=' "$config")" != 1 ]; then
+			echo "Codex has a 'notify' setting this installer cannot chain safely:" >&2
+			echo "  $existing" >&2
+			return 1
+		fi
+		printf '%s\n' "$existing" >"$saved"
+		echo "Your current notify program keeps running; notch-feed calls it after recording the event."
+		awk -v line="$ours, \"--then\", $inner]" \
+			'!done && /^[[:space:]]*notify[[:space:]]*=/ { print line; done = 1; next } { print }' \
+			"$config" >"$config.tmp-notch-feed"
+	else
+		# Top-level keys must come before any [table] in TOML.
+		{ printf '%s]\n' "$ours"; [ -f "$config" ] && cat "$config"; } >"$config.tmp-notch-feed"
+	fi && mv "$config.tmp-notch-feed" "$config"
 }
 
 describe() {
 	case $1 in
 	claude-code) echo "Adds hooks to ${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json so the notch shows when Claude Code is waiting for you or has finished." ;;
-	codex) echo "Adds a 'notify' line to ${CODEX_HOME:-$HOME/.codex}/config.toml so the notch shows when a Codex turn finishes." ;;
+	codex) echo "Sets 'notify' in ${CODEX_HOME:-$HOME/.codex}/config.toml so the notch shows when a Codex turn finishes. An existing notify program is kept and still called." ;;
 	limits) echo "Runs CodexBar's CLI every 10 minutes (LaunchAgent) to show your Claude and Codex plan limits. Requires CodexBar." ;;
 	approvals) echo "Adds a PermissionRequest hook so Claude Code can ask in the notch before running a tool. Turn on 'Answer approval requests' in Boring Notch too. Unanswered requests fall back to Claude's own prompt." ;;
 	github) echo "Checks your open GitHub pull requests every 5 minutes (LaunchAgent, read-only, uses your gh sign-in)." ;;

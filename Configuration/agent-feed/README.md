@@ -40,7 +40,7 @@ copia en `~/.local/share/boring-notch-feed/`, y los hooks apuntan a esa copia.
 | Módulo | Qué cambia en tu Mac |
 | --- | --- |
 | `claude-code` | Agrega 4 hooks a `~/.claude/settings.json` y conserva los tuyos. |
-| `codex` | Agrega `notify = [...]` al inicio de `~/.codex/config.toml`. Si ya tienes un `notify`, no lo toca y te muestra la línea para que la agregues tú. |
+| `codex` | Configura `notify` en `~/.codex/config.toml`. Si ya tenías otro programa en `notify`, sigue funcionando: notch-feed registra el evento y luego lo llama. Al desinstalar, se restaura tu línea original. |
 | `limits` | Crea un LaunchAgent que corre `codexbar dashboard` cada 10 minutos. |
 | `approvals` | Agrega un hook `PermissionRequest` a `~/.claude/settings.json`. |
 | `github` | Crea un LaunchAgent que consulta tus PR abiertas cada 5 minutos, en solo lectura. |
