@@ -167,6 +167,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Flush debounced shelf persistence to avoid losing recent changes
         ShelfStateViewModel.shared.flushSync()
 
+        // Agents asking for approval should use their own prompt from now on.
+        AgentActivityFeedMonitor.shared.stopForTermination()
+
         NotificationCenter.default.removeObserver(self)
         if let observer = screenLockedObserver {
             DistributedNotificationCenter.default().removeObserver(observer)

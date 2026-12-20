@@ -22,6 +22,7 @@ struct ContentView: View {
     @ObservedObject var brightnessManager = BrightnessManager.shared
     @ObservedObject var volumeManager = VolumeManager.shared
     @ObservedObject var notificationManager = SystemNotificationManager.shared
+    @ObservedObject var agentFeed = AgentActivityFeedMonitor.shared
     /// Which entry of the closed-notch activity stack is on top.
     @State private var activityIndex: Int = 0
     @State private var hoverTask: Task<Void, Never>?
@@ -103,8 +104,21 @@ struct ContentView: View {
     private var liveActivities: [LiveActivityItem] {
         var items: [LiveActivityItem] = []
 
+        // An approval blocks an agent until answered, so it goes first.
+        if let request = pendingApproval {
+            items.append(.approval(request))
+        }
+
         if let notification = notificationManager.activeNotification {
             items.append(.notification(notification))
+        }
+
+        // Agents waiting for you come before music; at most a few, so the
+        // stack stays swipeable rather than a queue to dig through.
+        items.append(contentsOf: agentFeed.attentionActivities.prefix(3).map { .agent($0) })
+
+        if let quota = agentFeed.quotas.first, quota.usedPercent >= Defaults[.agentQuotaWarningPercent] {
+            items.append(.quota(quota))
         }
 
         let musicIsShowing = (!coordinator.expandingView.show || coordinator.expandingView.type == .music)
@@ -131,8 +145,14 @@ struct ContentView: View {
     /// as a hover-exit and closed the notch. The compact panel's height is
     /// controlled by its own internal padding instead, which is the honest
     /// lever anyway.
+    /// The approval to show, when approvals are turned on.
+    private var pendingApproval: ApprovalRequest? {
+        guard Defaults[.agentApprovalsEnabled] else { return nil }
+        return agentFeed.pendingApprovals.first
+    }
+
     private var openNotchHeight: CGFloat? {
-        if notificationManager.activeNotification != nil { return 132 }
+        if pendingApproval != nil || notificationManager.activeNotification != nil { return 132 }
         return Defaults[.compactMode] ? nil : vm.notchSize.height
     }
 
@@ -143,6 +163,7 @@ struct ContentView: View {
     private var showsHeader: Bool {
         vm.notchState == .open
             && notificationManager.activeNotification == nil
+            && pendingApproval == nil
             && !Defaults[.compactMode]
     }
 
@@ -204,6 +225,8 @@ struct ContentView: View {
             switch activity {
             case .notification:
                 chinWidth += (2 * max(0, vm.effectiveClosedNotchHeight - 12) + 20)
+            case .agent, .approval, .quota:
+                chinWidth += 2 * AgentActivityLiveActivity.sideWidth(closedNotchHeight: vm.effectiveClosedNotchHeight) + 20
             case .music:
                 chinWidth += (2 * max(0, displayClosedNotchHeight - 12) + 20 + 2 * liveActivityEdgeMargin + 2)
                 // The inline song-change peek widens the pill itself, so the
@@ -339,6 +362,9 @@ struct ContentView: View {
                     .onChange(of: notificationManager.activeNotification?.id) { _, newID in
                         if newID != nil { activityIndex = 0 }
                     }
+                    .onChange(of: pendingApproval?.id) { _, newID in
+                        if newID != nil { activityIndex = 0 }
+                    }
                     // Activities disappear on their own (a notification
                     // expires, music stops). Keep the selection in range so
                     // the stack falls back to whatever is left instead of
@@ -451,6 +477,12 @@ struct ContentView: View {
                               switch item {
                               case .notification(let notification):
                                   NotificationLiveActivity(notification: notification)
+                              case .agent(let activity):
+                                  AgentActivityLiveActivity(activity: activity)
+                              case .approval(let request):
+                                  ApprovalLiveActivity(request: request)
+                              case .quota(let quota):
+                                  QuotaLiveActivity(quota: quota)
                               case .music:
                                   MusicLiveActivity()
                                       .frame(alignment: .center)
@@ -522,7 +554,10 @@ struct ContentView: View {
                 VStack {
                     // An open notch with a live notification is showing the
                     // reply UI — the usual tabs can wait until it's dismissed.
-                    if let notification = notificationManager.activeNotification {
+                    if let request = pendingApproval {
+                        ApprovalExpandedView(request: request)
+                            .id(request.id)
+                    } else if let notification = notificationManager.activeNotification {
                         NotificationExpandedView(notification: notification)
                             .id(notification.id)
                     } else if Defaults[.compactMode] {

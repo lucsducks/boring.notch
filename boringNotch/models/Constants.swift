@@ -514,6 +514,17 @@ extension Defaults.Keys {
         "notificationAllowedApps",
         default: []
     )
+
+    // MARK: Agent activity feed
+    /// Off by default: only shows anything after the user picks a feed
+    /// folder that local agent hooks write to.
+    static let agentActivityFeedEnabled = Key<Bool>("agentActivityFeedEnabled", default: false)
+    /// Security-scoped bookmark to the user-chosen feed folder.
+    static let agentActivityFeedBookmark = Key<Data?>("agentActivityFeedBookmark", default: nil)
+    /// A plan limit at or above this usage shows in the closed notch.
+    static let agentQuotaWarningPercent = Key<Double>("agentQuotaWarningPercent", default: 80)
+    /// Lets approval requests from feed modules be answered in the notch.
+    static let agentApprovalsEnabled = Key<Bool>("agentApprovalsEnabled", default: false)
     static let enableGradient = Key<Bool>("enableGradient", default: false)
     static let systemEventIndicatorShadow = Key<Bool>("systemEventIndicatorShadow", default: false)
     static let systemEventIndicatorUseAccent = Key<Bool>("systemEventIndicatorUseAccent", default: false)

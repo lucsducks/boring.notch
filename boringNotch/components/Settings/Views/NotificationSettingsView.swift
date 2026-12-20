@@ -106,6 +106,8 @@ struct NotificationSettingsView: View {
                 }
             }
             .disabled(!notificationLiveActivity)
+
+            AgentActivityFeedSettingsSection()
         }
         .formStyle(.grouped)
         .navigationTitle("Notifications")

@@ -1,0 +1,399 @@
+#!/bin/sh
+#
+# notch-feed — optional modules that feed Boring Notch's "Activity feed".
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# Each module writes small JSON records into a local folder that Boring Notch
+# watches (Settings → Notifications → Activity feed). Records only carry
+# state: tool, project folder name, status, percentages. Prompts, output and
+# file contents are never written.
+#
+#   notch-feed install <module> [--yes]    modules: claude-code codex limits
+#   notch-feed uninstall <module> [--yes]           approvals github
+#   notch-feed status
+#
+# Internal entry points used by the installed hooks and agents:
+#   notch-feed event <source> <state> [json]   running|waiting|done|error|clear
+#   notch-feed approve <source>                Claude Code PermissionRequest
+#   notch-feed limits                          plan limits via CodexBar
+#   notch-feed github                          your open PRs via gh
+#
+# Environment:
+#   BORING_NOTCH_FEED_DIR   feed folder (default ~/.local/state/boring-notch-feed)
+#   BORING_NOTCH_FEED_HOME  install folder (default ~/.local/share/boring-notch-feed)
+#
+# Hooks must never break the agent: every hook path exits 0.
+
+set -u
+# Character-aware cut/wc even under launchd, which sets no locale.
+export LC_ALL=en_US.UTF-8
+
+FEED_DIR="${BORING_NOTCH_FEED_DIR:-$HOME/.local/state/boring-notch-feed}"
+FEED_HOME="${BORING_NOTCH_FEED_HOME:-$HOME/.local/share/boring-notch-feed}"
+SELF="$FEED_HOME/notch-feed"
+LABEL_PREFIX="com.boringnotch.feed"
+APPROVAL_HEARTBEAT="$FEED_DIR/.boring-notch-approvals"
+APPROVAL_TIMEOUT="${BORING_NOTCH_APPROVAL_TIMEOUT:-45}"
+PAYLOAD=""
+
+# ---------------------------------------------------------------- helpers
+
+now_iso() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+iso_in() { date -u -v+"$1"S +%Y-%m-%dT%H:%M:%SZ; }
+
+# Value at a key path ("cwd", "tool_input.command") of the JSON in $PAYLOAD,
+# parsed properly by plutil (part of macOS), so quotes and newlines inside
+# values are never cut short. Empty when missing or not a string/number.
+json_field() {
+	[ -n "$PAYLOAD" ] || return 0
+	printf '%s' "$PAYLOAD" | plutil -extract "$1" raw -o - -- - 2>/dev/null
+}
+
+safe_id() { printf '%s' "$1" | tr -cd 'A-Za-z0-9._-' | sed 's/^\.*//' | cut -c1-100; }
+
+# One line that is safe inside a JSON string: double quotes become single
+# quotes, backslashes are dropped, line breaks and tabs become spaces, other
+# control characters are dropped. Longer text ends with "…" so a shortened
+# value never passes for the whole thing.
+clean_text() {
+	text=$(printf '%s' "$1" | tr '"\n\t\r' "'   " | tr -d '\\' | tr -d '\000-\037')
+	if [ "$(printf '%s' "$text" | wc -m)" -gt "$2" ]; then
+		text="$(printf '%s' "$text" | cut -c1-"$(($2 - 1))")…"
+	fi
+	printf '%s' "$text"
+}
+
+read_payload() {
+	if [ $# -ge 1 ] && [ -n "$1" ]; then
+		PAYLOAD=$1
+	elif [ ! -t 0 ]; then
+		PAYLOAD=$(head -c 262144)
+	fi
+}
+
+ensure_feed_dir() {
+	[ -d "$FEED_DIR" ] || { mkdir -p "$FEED_DIR" && chmod 700 "$FEED_DIR"; }
+}
+
+# write_record <id> <json>: atomic, so the app never reads half a file.
+write_record() {
+	ensure_feed_dir || return 0
+	tmp=$(mktemp "$FEED_DIR/.tmp.XXXXXX") || return 0
+	printf '%s\n' "$2" >"$tmp" && mv -f "$tmp" "$FEED_DIR/$1.json"
+	rm -f "$tmp" 2>/dev/null
+	# Old records are useless to the app; keep the folder small.
+	find "$FEED_DIR" -maxdepth 1 -type f \( -name '*.json' -o -name '*.decision' \) -mmin +1440 -delete 2>/dev/null
+	return 0
+}
+
+record_state() { # current "state" of a record, if any
+	[ -f "$FEED_DIR/$1.json" ] || return 0
+	plutil -extract state raw -o - "$FEED_DIR/$1.json" 2>/dev/null
+}
+
+project_from_payload() {
+	cwd=$(json_field cwd)
+	[ -n "$cwd" ] || cwd=${CLAUDE_PROJECT_DIR:-$PWD}
+	clean_text "$(basename "$cwd")" 40
+}
+
+confirm() { # confirm <question>; honours --yes
+	[ "$ASSUME_YES" = 1 ] && return 0
+	printf '%s [y/N] ' "$1"
+	read -r answer
+	case $answer in y | Y | yes | YES | s | S | si | SI) return 0 ;; *) return 1 ;; esac
+}
+
+backup() { # backup <file>
+	[ -f "$1" ] || return 0
+	cp -p "$1" "$1.bak-notch-feed-$(date +%Y%m%d%H%M%S)" && echo "Backup: $1.bak-notch-feed-…"
+}
+
+# ------------------------------------------------------------ hook: event
+
+cmd_event() {
+	source_name=$(safe_id "${1:-}")
+	state=${2:-}
+	[ $# -ge 2 ] && shift 2
+	[ -n "$source_name" ] || return 0
+	case $state in running | waiting | done | error | clear) ;; *) return 0 ;; esac
+	read_payload "${1:-}"
+
+	# Claude Code also notifies after ~60 s idle at the prompt; that is not
+	# "waiting for you" in the sense the notch should interrupt for.
+	if [ "$state" = waiting ] && [ "$(json_field notification_type)" = idle_prompt ]; then
+		return 0
+	fi
+
+	project=$(project_from_payload)
+	session=$(json_field session_id)
+	[ -n "$session" ] || session=$(json_field thread-id)
+	[ -n "$session" ] || session=$project
+	id=$(safe_id "$source_name-$session")
+	[ -n "$id" ] && [ -n "$project" ] || return 0
+
+	if [ "$state" = clear ]; then
+		rm -f "$FEED_DIR/$id.json"
+		return 0
+	fi
+	write_record "$id" "{\"v\":1,\"kind\":\"activity\",\"source\":\"$source_name\",\"project\":\"$project\",\"state\":\"$state\",\"updatedAt\":\"$(now_iso)\"}"
+}
+
+# ---------------------------------------------------------- hook: approve
+
+# Claude Code PermissionRequest hook. Publishes an approval record and waits
+# for Boring Notch to write <id>.decision. With no answer (app closed,
+# approvals off, timeout) it prints nothing, so Claude shows its own prompt.
+cmd_approve() {
+	source_name=$(safe_id "${1:-claude-code}")
+	read_payload ""
+
+	# The app refreshes this file every few seconds while approvals are on.
+	# Without a fresh heartbeat, do not make the user wait for nothing.
+	[ -f "$APPROVAL_HEARTBEAT" ] || return 0
+	[ -n "$(find "$APPROVAL_HEARTBEAT" -mmin -1 2>/dev/null)" ] || return 0
+
+	tool=$(clean_text "$(json_field tool_name)" 24)
+	detail=$(json_field tool_input.command)
+	[ -n "$detail" ] || detail=$(json_field tool_input.file_path)
+	[ -n "$detail" ] || detail=$(json_field tool_input.url)
+	summary=$(clean_text "${tool:-Tool}${detail:+: $detail}" 80)
+	project=$(project_from_payload)
+	id=$(safe_id "$source_name-approval-$(date +%s)-$$")
+	decision_file="$FEED_DIR/$id.decision"
+
+	write_record "$id" "{\"v\":1,\"kind\":\"approval\",\"source\":\"$source_name\",\"project\":\"$project\",\"summary\":\"$summary\",\"expiresAt\":\"$(iso_in "$APPROVAL_TIMEOUT")\",\"updatedAt\":\"$(now_iso)\"}"
+
+	decision=""
+	waited=0
+	limit=$((APPROVAL_TIMEOUT * 2))
+	while [ "$waited" -lt "$limit" ]; do
+		if [ -f "$decision_file" ]; then
+			decision=$(tr -cd 'a-z' <"$decision_file")
+			break
+		fi
+		sleep 0.5
+		waited=$((waited + 1))
+	done
+	rm -f "$FEED_DIR/$id.json" "$decision_file"
+
+	case $decision in
+	allow)
+		printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"}}}'
+		;;
+	deny)
+		printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny","message":"Denied from Boring Notch"}}}'
+		;;
+	esac
+	return 0
+}
+
+# ---------------------------------------------------------- agent: limits
+
+# Plan limits come from CodexBar (https://github.com/steipete/CodexBar), which
+# already handles each provider's sign-in. This module never reads any
+# credential: it only converts CodexBar's dashboard snapshot.
+cmd_limits() {
+	codexbar=$(command -v codexbar 2>/dev/null)
+	[ -n "$codexbar" ] || for candidate in /opt/homebrew/bin/codexbar /usr/local/bin/codexbar \
+		/Applications/CodexBar.app/Contents/Helpers/CodexBarCLI; do
+		[ -x "$candidate" ] && codexbar=$candidate && break
+	done
+	[ -n "$codexbar" ] || { echo "notch-feed: CodexBar CLI not found" >&2; return 1; }
+
+	ensure_feed_dir || return 1
+	snapshot=$(mktemp "$FEED_DIR/.snapshot.XXXXXX") || return 1
+	if "$codexbar" dashboard --no-cost --identity redacted --timeout 60 >"$snapshot" 2>/dev/null; then
+		osascript -l JavaScript "$FEED_HOME/limits.js" "$snapshot" "$FEED_DIR" >/dev/null 2>&1 ||
+			osascript -l JavaScript "$(dirname "$0")/limits.js" "$snapshot" "$FEED_DIR" >/dev/null 2>&1
+	fi
+	rm -f "$snapshot"
+	return 0
+}
+
+# ---------------------------------------------------------- agent: github
+
+# Your open pull requests and their CI state, via the GitHub CLI you are
+# already signed in to (read-only GraphQL query). A record is rewritten only
+# when its state changes, so "passed" shows once, not on every poll.
+cmd_github() {
+	gh=$(command -v gh 2>/dev/null)
+	[ -n "$gh" ] || for candidate in /opt/homebrew/bin/gh /usr/local/bin/gh; do
+		[ -x "$candidate" ] && gh=$candidate && break
+	done
+	[ -n "$gh" ] || { echo "notch-feed: gh not found" >&2; return 1; }
+
+	query='query { viewer { pullRequests(states: OPEN, first: 20, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number reviewDecision repository { name } commits(last: 1) { nodes { commit { statusCheckRollup { state } } } } } } } }'
+	"$gh" api graphql -f query="$query" \
+		--jq '.data.viewer.pullRequests.nodes[] | [.repository.name, (.number|tostring), (.commits.nodes[0].commit.statusCheckRollup.state // "NONE"), (.reviewDecision // "")] | @tsv' 2>/dev/null |
+		while IFS="$(printf '\t')" read -r repo number checks review; do
+			case $checks in
+			SUCCESS) state=done ;;
+			FAILURE | ERROR) state=error ;;
+			PENDING | EXPECTED) state=running ;;
+			*) state="" ;;
+			esac
+			[ "$review" = CHANGES_REQUESTED ] && state=waiting
+			[ -n "$state" ] || continue
+			project=$(clean_text "$repo#$number" 40)
+			id=$(safe_id "github-$repo-$number")
+			[ "$(record_state "$id")" = "$state" ] && continue
+			write_record "$id" "{\"v\":1,\"kind\":\"activity\",\"source\":\"github\",\"project\":\"$project\",\"state\":\"$state\",\"updatedAt\":\"$(now_iso)\"}"
+		done
+	return 0
+}
+
+# ------------------------------------------------------------- installing
+
+install_files() {
+	here=$(cd "$(dirname "$0")" && pwd)
+	mkdir -p "$FEED_HOME" || return 1
+	if [ "$here/notch-feed" != "$SELF" ]; then
+		cp "$here/notch-feed" "$SELF" && chmod 755 "$SELF"
+		[ -f "$here/limits.js" ] && cp "$here/limits.js" "$FEED_HOME/limits.js"
+		[ -f "$here/claude-settings.js" ] && cp "$here/claude-settings.js" "$FEED_HOME/claude-settings.js"
+	fi
+	ensure_feed_dir
+}
+
+claude_settings() { # claude_settings <add|remove> <group>
+	settings="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json"
+	mkdir -p "$(dirname "$settings")"
+	backup "$settings"
+	osascript -l JavaScript "$FEED_HOME/claude-settings.js" "$1" "$2" "$settings" "$SELF"
+}
+
+launch_agent() { # launch_agent <load|unload> <name> [interval-seconds]
+	plist="$HOME/Library/LaunchAgents/$LABEL_PREFIX.$2.plist"
+	domain="gui/$(id -u)"
+	launchctl bootout "$domain" "$plist" >/dev/null 2>&1
+	if [ "$1" = unload ]; then
+		rm -f "$plist"
+		return 0
+	fi
+	mkdir -p "$HOME/Library/LaunchAgents"
+	cat >"$plist" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key><string>$LABEL_PREFIX.$2</string>
+	<key>ProgramArguments</key>
+	<array><string>$SELF</string><string>$2</string></array>
+	<key>StartInterval</key><integer>$3</integer>
+	<key>RunAtLoad</key><true/>
+	<key>ProcessType</key><string>Background</string>
+	<key>LowPriorityIO</key><true/>
+	<key>Nice</key><integer>10</integer>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+		<key>BORING_NOTCH_FEED_DIR</key><string>$FEED_DIR</string>
+		<key>BORING_NOTCH_FEED_HOME</key><string>$FEED_HOME</string>
+	</dict>
+</dict>
+</plist>
+EOF
+	launchctl bootstrap "$domain" "$plist"
+}
+
+codex_config() { # codex_config <add|remove>
+	config="${CODEX_HOME:-$HOME/.codex}/config.toml"
+	line="notify = [\"$SELF\", \"event\", \"codex\", \"done\"]"
+	if [ "$1" = remove ]; then
+		[ -f "$config" ] || return 0
+		grep -qF "$SELF" "$config" || return 0
+		backup "$config"
+		grep -vF "$SELF" "$config" >"$config.tmp-notch-feed" && mv "$config.tmp-notch-feed" "$config"
+		return 0
+	fi
+	mkdir -p "$(dirname "$config")"
+	if [ -f "$config" ] && grep -qF "$SELF" "$config"; then
+		echo "Codex is already set up."
+		return 0
+	fi
+	if [ -f "$config" ] && grep -qE '^[[:space:]]*notify[[:space:]]*=' "$config"; then
+		echo "Codex already has a 'notify' program in $config." >&2
+		echo "Codex supports only one; add this one by hand if you want it:" >&2
+		echo "  $line" >&2
+		return 1
+	fi
+	backup "$config"
+	# Top-level keys must come before any [table] in TOML.
+	{ printf '%s\n' "$line"; [ -f "$config" ] && cat "$config"; } >"$config.tmp-notch-feed" &&
+		mv "$config.tmp-notch-feed" "$config"
+}
+
+describe() {
+	case $1 in
+	claude-code) echo "Adds hooks to ${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json so the notch shows when Claude Code is waiting for you or has finished." ;;
+	codex) echo "Adds a 'notify' line to ${CODEX_HOME:-$HOME/.codex}/config.toml so the notch shows when a Codex turn finishes." ;;
+	limits) echo "Runs CodexBar's CLI every 10 minutes (LaunchAgent) to show your Claude and Codex plan limits. Requires CodexBar." ;;
+	approvals) echo "Adds a PermissionRequest hook so Claude Code can ask in the notch before running a tool. Turn on 'Answer approval requests' in Boring Notch too. Unanswered requests fall back to Claude's own prompt." ;;
+	github) echo "Checks your open GitHub pull requests every 5 minutes (LaunchAgent, read-only, uses your gh sign-in)." ;;
+	*) return 1 ;;
+	esac
+}
+
+cmd_install() {
+	module=${1:-}
+	describe "$module" >/dev/null || { usage; return 1; }
+	describe "$module"
+	echo "Feed folder: $FEED_DIR"
+	confirm "Install the '$module' module?" || { echo "Nothing changed."; return 0; }
+	install_files || return 1
+	case $module in
+	claude-code) claude_settings add activity ;;
+	codex) codex_config add ;;
+	limits) launch_agent load limits 600 ;;
+	approvals) claude_settings add approvals ;;
+	github) launch_agent load github 300 ;;
+	esac && echo "Installed '$module'. In Boring Notch choose this folder: $FEED_DIR"
+}
+
+cmd_uninstall() {
+	module=${1:-}
+	describe "$module" >/dev/null || { usage; return 1; }
+	confirm "Remove the '$module' module?" || { echo "Nothing changed."; return 0; }
+	case $module in
+	claude-code) claude_settings remove activity ;;
+	codex) codex_config remove ;;
+	limits) launch_agent unload limits ;;
+	approvals) claude_settings remove approvals ;;
+	github) launch_agent unload github ;;
+	esac && echo "Removed '$module'."
+}
+
+cmd_status() {
+	echo "Feed folder:    $FEED_DIR"
+	echo "Install folder: $FEED_HOME"
+	settings="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json"
+	config="${CODEX_HOME:-$HOME/.codex}/config.toml"
+	grep -q "event claude-code" "$settings" 2>/dev/null && echo "  claude-code  installed" || echo "  claude-code  -"
+	grep -qF "$SELF" "$config" 2>/dev/null && echo "  codex        installed" || echo "  codex        -"
+	[ -f "$HOME/Library/LaunchAgents/$LABEL_PREFIX.limits.plist" ] && echo "  limits       installed" || echo "  limits       -"
+	grep -q "approve claude-code" "$settings" 2>/dev/null && echo "  approvals    installed" || echo "  approvals    -"
+	[ -f "$HOME/Library/LaunchAgents/$LABEL_PREFIX.github.plist" ] && echo "  github       installed" || echo "  github       -"
+}
+
+usage() {
+	sed -n '3,22p' "$0" | sed 's/^# \{0,1\}//'
+}
+
+# ------------------------------------------------------------------- main
+
+ASSUME_YES=0
+for argument in "$@"; do [ "$argument" = --yes ] && ASSUME_YES=1; done
+
+command=${1:-}
+[ $# -gt 0 ] && shift
+case $command in
+event) cmd_event "$@"; exit 0 ;;
+approve) cmd_approve "$@"; exit 0 ;;
+limits) cmd_limits ;;
+github) cmd_github ;;
+install) cmd_install "${1:-}" ;;
+uninstall) cmd_uninstall "${1:-}" ;;
+status) cmd_status ;;
+*) usage ;;
+esac

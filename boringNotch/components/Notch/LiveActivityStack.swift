@@ -22,11 +22,21 @@ import SwiftUI
 /// iOS separates them from live activities.
 enum LiveActivityItem: Identifiable, Equatable {
     case notification(SystemNotification)
+    /// A local coding agent that finished or is waiting for the user
+    /// (AgentActivityFeedMonitor).
+    case agent(AgentActivity)
+    /// A module waiting for Allow / Deny.
+    case approval(ApprovalRequest)
+    /// A plan limit above the warning threshold.
+    case quota(QuotaReading)
     case music
 
     var id: String {
         switch self {
         case .notification(let notification): "notification-\(notification.id)"
+        case .agent(let activity): "agent-\(activity.id)"
+        case .approval(let request): "approval-\(request.id)"
+        case .quota(let quota): "quota-\(quota.id)"
         case .music: "music"
         }
     }
