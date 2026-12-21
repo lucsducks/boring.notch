@@ -2269,6 +2269,12 @@
     },
     "Audio is processed locally for the visualizer and never recorded, stored, or shared." : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El audio se procesa en tu Mac solo para el visualizador; nunca se graba, guarda ni comparte."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3820,6 +3826,12 @@
     },
     "Boring Notch can analyze the audio playing from your music app to draw a live FFT waveform in the notch, with only a minimal impact on CPU usage." : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boring Notch puede analizar el audio de tu app de música para dibujar en el notch una onda FFT en vivo, con un impacto mínimo en el uso de CPU."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3919,6 +3931,12 @@
     },
     "Boring Notch can show all your upcoming events in one place. Access to your calendar is needed to display your schedule." : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boring Notch puede mostrar todos tus próximos eventos en un solo lugar. Necesita acceso a tu calendario para mostrar tu agenda."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3941,6 +3959,12 @@
     },
     "Boring Notch can show your scheduled reminders alongside your calendar events. Access to Reminders is needed to display your reminders." : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boring Notch puede mostrar tus recordatorios junto a los eventos del calendario. Necesita acceso a Recordatorios para mostrarlos."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4010,6 +4034,12 @@
     },
     "Boring Notch includes a mirror feature that lets you quickly check your appearance using your camera, right from the notch. Camera access is required only to show this live preview. You can turn the mirror feature on or off at any time in the app." : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boring Notch incluye un espejo para que revises rápidamente tu aspecto con la cámara, directamente desde el notch. El acceso a la cámara solo se usa para esta vista en vivo. Puedes activar o desactivar el espejo cuando quieras en la app."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4085,6 +4115,12 @@
     },
     "Boring Notch Settings" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes de Boring Notch"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6380,6 +6416,12 @@
     },
     "Choose files to share via %@" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige archivos para compartir por %@"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9938,6 +9980,12 @@
     "Display behavior" : {
       "comment" : "The title of a picker that lets the user choose how the app displays itself.",
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comportamiento en pantalla"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10805,6 +10853,12 @@
     },
     "Enable Calendar Access" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir acceso al calendario"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10827,6 +10881,12 @@
     },
     "Enable Camera Access" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir acceso a la cámara"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11262,6 +11322,12 @@
     },
     "Enable Real-Time Audio" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activar audio en tiempo real"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11284,6 +11350,12 @@
     },
     "Enable Reminders Access" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir acceso a Recordatorios"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12484,6 +12556,12 @@
             "value" : "Format:"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Formato:"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12534,6 +12612,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "15 Sekunden vorwärts"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adelantar 15 s"
           }
         },
         "fr" : {
@@ -12645,6 +12729,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Von allen Apps"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De todas las apps"
           }
         },
         "fr" : {
@@ -13135,6 +13225,12 @@
             "value" : "Gestures"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestos"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13512,6 +13608,12 @@
             "value" : "Grant %@ so built-in keyboard brightness controls can be intercepted."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concede %@ para que se puedan interceptar los controles de brillo del teclado integrado."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13553,6 +13655,12 @@
     "Grant %@ to mirror notification banners." : {
       "comment" : "A description of the necessity of granting accessibility permissions for the notification view.",
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concede %@ para replicar los avisos de notificación."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13675,6 +13783,12 @@
     },
     "Helper Service Unavailable" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servicio auxiliar no disponible"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14835,6 +14949,12 @@
             "value" : "Idle state"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estado en reposo"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14994,6 +15114,12 @@
     },
     "Image Conversion Failed" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo convertir la imagen"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15034,6 +15160,12 @@
     },
     "Image Size:" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamaño de imagen:"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15513,6 +15645,12 @@
     },
     "Join %@ meeting" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unirse a la reunión de %@"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15553,6 +15691,12 @@
     },
     "Join meeting when tapping an event" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unirse a la reunión al tocar un evento"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15730,6 +15874,12 @@
     "Keyboard brightness currently supports the built-in source only." : {
       "comment" : "Text displayed in a section of the OSD settings for the keyboard brightness setting.",
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por ahora, el brillo del teclado solo funciona con el teclado integrado."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15922,6 +16072,12 @@
     },
     "Large" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grande"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -16256,6 +16412,12 @@
     },
     "Looking for devices…" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscando dispositivos…"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -16532,6 +16694,12 @@
     },
     "Low Power: Off" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bajo consumo: desactivado"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -16554,6 +16722,12 @@
     },
     "Low Power: On" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bajo consumo: activado"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -16577,6 +16751,12 @@
     "Lunar is not installed or not reachable" : {
       "comment" : "Text displayed in a warning banner at the top of the screen when Lunar is not installed or not reachable.",
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lunar no está instalado o no responde"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -19062,6 +19242,12 @@
     },
     "Next" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siguiente"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -19225,6 +19411,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Keine Apps ausgewählt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay apps seleccionadas"
           }
         },
         "fr" : {
@@ -19951,6 +20143,12 @@
             "value" : "Notch"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notch"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -20077,6 +20275,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Notch chrome"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marco del notch"
           }
         },
         "fr" : {
@@ -20343,6 +20547,12 @@
             "value" : "Mitteilungen"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notificaciones"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -20484,6 +20694,12 @@
             "value" : "Now Playing components unavailable"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los componentes de «En reproducción» no están disponibles"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -20523,6 +20739,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Now Playing connection lost"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se perdió la conexión con «En reproducción»"
           }
         },
         "fr" : {
@@ -20641,6 +20863,12 @@
     },
     "Onboarding" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bienvenida"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -20664,6 +20892,12 @@
     "Only Apple displays are supported. In multi-display setups, the brightness OSD appears on the active display if supported, or on another supported display otherwise." : {
       "comment" : "Tooltip for the brightness OSD warning.",
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo se admiten pantallas de Apple. Con varias pantallas, el indicador de brillo aparece en la pantalla activa si es compatible; si no, en otra pantalla compatible."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -20699,6 +20933,12 @@
     "Only selected apps are mirrored. Add applications from your Mac; no preset app list is used." : {
       "comment" : "A description of the notification settings.",
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo se replican las apps que elijas. Agrega apps de tu Mac; no hay una lista predefinida."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -20853,6 +21093,12 @@
     "Open a bug report with your version filled in automatically" : {
       "comment" : "A description of the action of opening a bug report.",
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre un reporte de error con tu versión ya completada"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -21005,6 +21251,12 @@
     },
     "Open in Calendar" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir en Calendario"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -21744,6 +21996,12 @@
     "Opens %@" : {
       "comment" : "A hint that appears when tapping the notification. The argument is the name of the app.",
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre %@"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -22061,6 +22319,12 @@
     },
     "Output" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salida"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -22101,6 +22365,12 @@
     },
     "Pause" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausar"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -22176,6 +22446,12 @@
     },
     "PDF Creation Failed" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo crear el PDF"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -22328,6 +22604,12 @@
     },
     "Play" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reproducir"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -22368,6 +22650,12 @@
     },
     "Play/Pause" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reproducir/Pausar"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -22412,6 +22700,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Player appearance"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apariencia del reproductor"
           }
         },
         "fr" : {
@@ -22842,6 +23136,12 @@
     },
     "Preserve Metadata" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conservar metadatos"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -22882,6 +23182,12 @@
     },
     "Previous" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anterior"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -23666,6 +23972,12 @@
     },
     "Recommended Applications" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps recomendadas"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -24428,6 +24740,12 @@
             "value" : "Remove from Favourites"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar de favoritos"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -24693,6 +25011,12 @@
     },
     "Rename File" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renombrar archivo"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -24733,6 +25057,12 @@
     },
     "Repeat" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repetir"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -24850,6 +25180,12 @@
     "Report a Bug" : {
       "comment" : "A button that opens a bug report.",
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reportar un error"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -24885,6 +25221,12 @@
     "Requires %@. Only visible banners are mirrored." : {
       "comment" : "A note that explains that the notification settings require Accessibility to function.",
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Necesita %@. Solo se replican los avisos visibles."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -24924,6 +25266,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Requires a third-party client with API plugin enabled."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Necesita un cliente de terceros con el plugin de API activado."
           }
         },
         "fr" : {
@@ -25506,6 +25854,12 @@
     },
     "Select Files for %@" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seleccionar archivos para %@"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -26562,6 +26916,12 @@
             "value" : "Ladeleistung in Watt anzeigen"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar los vatios de carga"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -27176,6 +27536,12 @@
     "Show next queued notification" : {
       "comment" : "A button that displays a label with the number of queued notifications and opens the next queued notification.",
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar la siguiente notificación en cola"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -27326,6 +27692,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Benachrichtigungen in der Notch anzeigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar notificaciones en el notch"
           }
         },
         "fr" : {
@@ -28147,6 +28519,12 @@
     "Show remaining time instead of duration" : {
       "comment" : "A toggle to show the remaining time instead of the duration of a song.",
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar el tiempo restante en vez de la duración"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -28482,6 +28860,12 @@
     "Show source app icon on album art" : {
       "comment" : "A toggle to show or hide the icon of the app playing media, drawn on the corner of the album art.",
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar el ícono de la app sobre la carátula"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -28508,6 +28892,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zeigt eine kleinere, geöffnete Notch mit nur dem Musikplayer — keine Tabs, Kalender oder Spiegel."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muestra un notch abierto más pequeño, solo con el reproductor de música: sin pestañas, calendario ni espejo."
           }
         },
         "fr" : {
@@ -28550,6 +28940,12 @@
     },
     "Shuffle" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aleatorio"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -28594,6 +28990,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sizing"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamaño"
           }
         },
         "fr" : {
@@ -28748,6 +29150,12 @@
     },
     "Small" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pequeño"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -29727,6 +30135,12 @@
     },
     "The background helper crashed or was closed by macOS. It restarts automatically on the next OSD event." : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El ayudante en segundo plano falló o macOS lo cerró. Se reinicia solo en el próximo evento del indicador."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -30854,6 +31268,12 @@
     },
     "Unplugged" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desconectado"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -31423,6 +31843,12 @@
             "value" : "Using %@ instead"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usando %@ en su lugar"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -31464,6 +31890,12 @@
             "value" : "Using %@ instead. Your Now Playing preference is preserved."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usando %@ en su lugar. Tu preferencia de «En reproducción» se conserva."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -31503,6 +31935,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Using %@ temporarily"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usando %@ temporalmente"
           }
         },
         "fr" : {
@@ -31550,6 +31988,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Using %@ temporarily. Your Now Playing preference is preserved."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usando %@ temporalmente. Tu preferencia de «En reproducción» se conserva."
           }
         },
         "fr" : {
@@ -32760,6 +33204,12 @@
             "value" : "Window"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ventana"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -32805,6 +33255,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Works with most media apps, including browsers, to detect what's playing. Note: This may be removed in a future macOS version."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Funciona con la mayoría de apps multimedia, incluidos los navegadores, para detectar qué se está reproduciendo. Nota: podría dejar de funcionar en una versión futura de macOS."
           }
         },
         "fr" : {
@@ -33077,6 +33533,12 @@
     },
     "Your calendar data is only used to show your events and is never shared." : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus datos del calendario solo se usan para mostrar tus eventos y nunca se comparten."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -33099,6 +33561,12 @@
     },
     "Your camera is never used without your consent, and nothing is recorded or stored." : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La cámara nunca se usa sin tu permiso, y no se graba ni guarda nada."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -33233,6 +33701,12 @@
     },
     "Your reminders data is only used to show your reminders and is never shared." : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus recordatorios solo se usan para mostrarlos y nunca se comparten."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
