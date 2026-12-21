@@ -53,6 +53,21 @@ class BoringNotchXPCHelper: NSObject, BoringNotchXPCHelperProtocol {
         }
     }
 
+    @objc func runAgentFeedCommand(
+        _ command: String,
+        module: String,
+        language: String,
+        with reply: @escaping (Int32, String) -> Void
+    ) {
+        DispatchQueue.global(qos: .userInitiated).async {
+            let (status, output) = AgentFeedInstaller.run(command: command, module: module, language: language)
+            if command != "status" {
+                NSLog("[boringNotch] agent feed %@ %@ finished with %d", command, module, status)
+            }
+            reply(status, output)
+        }
+    }
+
     @objc func isAccessibilityAuthorized(with reply: @escaping (Bool) -> Void) {
         reply(AXIsProcessTrusted())
     }

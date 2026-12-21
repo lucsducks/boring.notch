@@ -453,6 +453,24 @@ extension XPCHelperClient {
     }
 }
 
+extension XPCHelperClient {
+    /// Runs the helper's agent-feed installer; nil if the helper is unreachable.
+    func runAgentFeedCommand(_ command: String, module: String = "") async -> (status: Int32, output: String)? {
+        let language = Locale.preferredLanguages.first ?? "en"
+        do {
+            let service = ensureRemoteService()
+            return try await service.withContinuation { service, continuation in
+                service.runAgentFeedCommand(command, module: module, language: language) { status, output in
+                    continuation.resume(returning: (status, output))
+                }
+            }
+        } catch {
+            lastError = .transport(underlying: error)
+            return nil
+        }
+    }
+}
+
 extension Notification.Name {
     static let systemNotificationDidAppear = Notification.Name("systemNotificationDidAppear")
 }

@@ -60,6 +60,10 @@ final class BNLunarBrightnessEvent: NSObject, NSSecureCoding {
     func startNotificationWatching(with reply: @escaping (Bool) -> Void)
     func stopNotificationWatching()
     func setNotificationFilter(_ bundleIDs: [String], allApps: Bool)
+    /// Runs the bundled agent-feed installer. `command` is install, uninstall
+    /// or status; anything else is refused. Replies with the exit status and
+    /// the combined output (status: one tab-separated line per module).
+    func runAgentFeedCommand(_ command: String, module: String, language: String, with reply: @escaping (Int32, String) -> Void)
 }
 
 @objc protocol BoringNotchXPCHelperDelegate {

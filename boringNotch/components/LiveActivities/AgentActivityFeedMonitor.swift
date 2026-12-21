@@ -4,10 +4,12 @@
 //
 //  SPDX-License-Identifier: GPL-3.0-only
 //
-//  Watches the user-chosen agent feed folder (see AgentActivityFeed.swift)
-//  and publishes the activities worth showing in the closed notch. Access
-//  to the folder comes from a security-scoped bookmark the user grants once
-//  in Settings; nothing outside that folder is read.
+//  Watches the agent feed folder (see AgentActivityFeed.swift) and publishes
+//  the activities worth showing in the closed notch. By default that is
+//  ~/.local/state/boring-notch-feed, which the sandbox allows through a
+//  narrow entitlement exception; a different folder needs a
+//  security-scoped bookmark the user grants in Settings. Nothing outside
+//  the folder is read.
 //
 
 import AppKit
@@ -33,6 +35,8 @@ final class AgentActivityFeedMonitor: ObservableObject {
     /// Approvals answered in this session, hidden until their file goes away.
     private var answeredApprovalIDs: Set<String> = []
     private var accessedURL: URL?
+    /// Set only while a security-scoped bookmark is being accessed.
+    private var scopedURL: URL?
     private var directorySource: DispatchSourceFileSystemObject?
     private var expiryTimer: Timer?
     private var pendingReload: Task<Void, Never>?
@@ -48,6 +52,10 @@ final class AgentActivityFeedMonitor: ObservableObject {
         settingsTasks.append(Task { [weak self] in
             for await _ in Defaults.updates(.agentApprovalsEnabled, initial: false) { self?.updateApprovalHeartbeat() }
         })
+        if !Defaults[.agentFeedModulesSynced] {
+            // Turns the switches on for modules installed from the terminal.
+            Task { await AgentFeedModuleStore.shared.reload() }
+        }
     }
 
     // MARK: - Folder selection
@@ -79,12 +87,17 @@ final class AgentActivityFeedMonitor: ObservableObject {
         }
     }
 
+    /// Goes back to the default folder.
     func forgetFolder() {
-        Defaults[.agentActivityFeedEnabled] = false
         Defaults[.agentActivityFeedBookmark] = nil
     }
 
-    /// Where the bundled hook scripts write by default.
+    /// Re-reads the folder, e.g. after a module created it.
+    func refresh() {
+        restart()
+    }
+
+    /// Where the bundled modules write by default.
     static var suggestedFolderURL: URL {
         // NSHomeDirectory() is the sandbox container; the hooks write to
         // the user's real home.
@@ -98,36 +111,46 @@ final class AgentActivityFeedMonitor: ObservableObject {
     private func restart() {
         stopWatching()
 
-        guard Defaults[.agentActivityFeedEnabled],
-              let bookmark = Defaults[.agentActivityFeedBookmark] else {
+        guard Defaults[.agentActivityFeedEnabled] else {
             folderUnavailable = false
             return
         }
 
-        var isStale = false
-        guard let url = try? URL(
-            resolvingBookmarkData: bookmark,
-            options: [.withSecurityScope],
-            relativeTo: nil,
-            bookmarkDataIsStale: &isStale
-        ), url.startAccessingSecurityScopedResource() else {
-            folderUnavailable = true
-            Log.general.notice("Agent feed folder is no longer accessible")
-            return
+        let url: URL
+        if let bookmark = Defaults[.agentActivityFeedBookmark] {
+            var isStale = false
+            guard let resolved = try? URL(
+                resolvingBookmarkData: bookmark,
+                options: [.withSecurityScope],
+                relativeTo: nil,
+                bookmarkDataIsStale: &isStale
+            ), resolved.startAccessingSecurityScopedResource() else {
+                folderUnavailable = true
+                Log.general.notice("Agent feed folder is no longer accessible")
+                return
+            }
+            accessedURL = resolved
+            scopedURL = resolved
+            url = resolved
+
+            if isStale, let refreshed = try? resolved.bookmarkData(
+                options: [.withSecurityScope],
+                includingResourceValuesForKeys: nil,
+                relativeTo: nil
+            ) {
+                // Triggers one more restart(), which then finds a fresh bookmark.
+                Defaults[.agentActivityFeedBookmark] = refreshed
+            }
+        } else {
+            url = Self.suggestedFolderURL
+            accessedURL = url
         }
 
-        accessedURL = url
         folderURL = url
-        folderUnavailable = false
-
-        if isStale, let refreshed = try? url.bookmarkData(
-            options: [.withSecurityScope],
-            includingResourceValuesForKeys: nil,
-            relativeTo: nil
-        ) {
-            // Triggers one more restart(), which then finds a fresh bookmark.
-            Defaults[.agentActivityFeedBookmark] = refreshed
-        }
+        // A missing default folder is not an error: no module is installed
+        // yet. The timer below picks it up once a module creates it.
+        folderUnavailable = Defaults[.agentActivityFeedBookmark] != nil
+            && !FileManager.default.fileExists(atPath: url.path)
 
         let descriptor = open(url.path, O_EVTONLY)
         if descriptor >= 0 {
@@ -148,8 +171,14 @@ final class AgentActivityFeedMonitor: ObservableObject {
         // must disappear on its own. Also covers missed file events.
         expiryTimer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
-                self?.scheduleReload()
-                self?.updateApprovalHeartbeat()
+                guard let self else { return }
+                if self.directorySource == nil, FileManager.default.fileExists(atPath: url.path) {
+                    // The folder appeared (a module was just installed).
+                    self.restart()
+                    return
+                }
+                self.scheduleReload()
+                self.updateApprovalHeartbeat()
             }
         }
 
@@ -169,7 +198,8 @@ final class AgentActivityFeedMonitor: ObservableObject {
         directorySource = nil
         expiryTimer?.invalidate()
         expiryTimer = nil
-        accessedURL?.stopAccessingSecurityScopedResource()
+        scopedURL?.stopAccessingSecurityScopedResource()
+        scopedURL = nil
         accessedURL = nil
         folderURL = nil
         allItems = []

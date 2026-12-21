@@ -10,7 +10,7 @@
 #
 #   notch-feed install <module> [--yes]    modules: claude-code codex limits
 #   notch-feed uninstall <module> [--yes]           approvals github
-#   notch-feed status
+#   notch-feed status [--porcelain]
 #
 # Internal entry points used by the installed hooks and agents:
 #   notch-feed event <source> <state> [json]   running|waiting|done|error|clear
@@ -27,6 +27,9 @@
 set -u
 # Character-aware cut/wc even under launchd, which sets no locale.
 export LC_ALL=en_US.UTF-8
+# Boring Notch runs the installer with a minimal PATH; find Homebrew tools.
+PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
+export PATH
 
 FEED_DIR="${BORING_NOTCH_FEED_DIR:-$HOME/.local/state/boring-notch-feed}"
 FEED_HOME="${BORING_NOTCH_FEED_HOME:-$HOME/.local/share/boring-notch-feed}"
@@ -388,6 +391,46 @@ codex_config() { # codex_config <add|remove>
 	fi && mv "$config.tmp-notch-feed" "$config"
 }
 
+codexbar_share() { # turns on CodexBar's "shareUsageWithCLI" so limits can be read
+	config="$HOME/.config/codexbar/config.json"
+	if [ ! -f "$config" ]; then
+		t "Open CodexBar once, then install this module again." \
+			"Abre CodexBar una vez y vuelve a instalar este módulo." >&2
+		return 1
+	fi
+	grep -qE '"shareUsageWithCLI"[[:space:]]*:[[:space:]]*true' "$config" && return 0
+	backup "$config"
+	osascript -l JavaScript -e '
+ObjC.import("Foundation");
+function run(argv) {
+  const path = argv[0];
+  const text = $.NSString.stringWithContentsOfFileEncodingError(path, $.NSUTF8StringEncoding, null);
+  if (!text || text.isNil()) throw new Error("cannot read " + path);
+  const config = JSON.parse(ObjC.unwrap(text));
+  config.shareUsageWithCLI = true;
+  const tmp = path + ".tmp-notch-feed";
+  $(JSON.stringify(config, null, 2) + "\n").writeToFileAtomicallyEncodingError(tmp, true, $.NSUTF8StringEncoding, null);
+  $.NSFileManager.defaultManager.removeItemAtPathError(path, null);
+  $.NSFileManager.defaultManager.moveItemAtPathToPathError(tmp, path, null);
+}' "$config" && t "CodexBar now shares its usage with notch-feed." "CodexBar ahora comparte su uso con notch-feed."
+}
+
+# requirement <module>: prints "ok" or why the module cannot work here.
+requirement() {
+	case $1 in
+	claude-code | approvals)
+		[ -d "${CLAUDE_CONFIG_DIR:-$HOME/.claude}" ] || command -v claude >/dev/null 2>&1 || { echo missing-claude; return; } ;;
+	codex)
+		[ -d "${CODEX_HOME:-$HOME/.codex}" ] || command -v codex >/dev/null 2>&1 || { echo missing-codex; return; } ;;
+	limits)
+		[ -d /Applications/CodexBar.app ] || [ -d "$HOME/Applications/CodexBar.app" ] || { echo missing-codexbar; return; } ;;
+	github)
+		command -v gh >/dev/null 2>&1 || { echo missing-gh; return; }
+		gh auth status >/dev/null 2>&1 || { echo gh-signed-out; return; } ;;
+	esac
+	echo ok
+}
+
 describe() {
 	case $1 in
 	claude-code) t "Adds hooks to ${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json so the notch shows when Claude Code is waiting for you or has finished." \
@@ -414,11 +457,10 @@ cmd_install() {
 	case $module in
 	claude-code) claude_settings add activity ;;
 	codex) codex_config add ;;
-	limits) launch_agent load limits 300 ;;
+	limits) codexbar_share && launch_agent load limits 300 ;;
 	approvals) claude_settings add approvals ;;
 	github) launch_agent load github 300 ;;
-	esac && t "Installed '$module'. In Boring Notch choose this folder: $FEED_DIR" \
-		"Módulo '$module' instalado. En Boring Notch elige esta carpeta: $FEED_DIR"
+	esac && t "Installed '$module'." "Módulo '$module' instalado."
 }
 
 cmd_uninstall() {
@@ -434,17 +476,34 @@ cmd_uninstall() {
 	esac && t "Removed '$module'." "Módulo '$module' quitado."
 }
 
+is_installed() { # is_installed <module>
+	settings="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json"
+	config="${CODEX_HOME:-$HOME/.codex}/config.toml"
+	case $1 in
+	claude-code) grep -q "event claude-code" "$settings" 2>/dev/null ;;
+	codex) grep -qF "$SELF" "$config" 2>/dev/null ;;
+	limits) [ -f "$HOME/Library/LaunchAgents/$LABEL_PREFIX.limits.plist" ] ;;
+	approvals) grep -q "approve claude-code" "$settings" 2>/dev/null ;;
+	github) [ -f "$HOME/Library/LaunchAgents/$LABEL_PREFIX.github.plist" ] ;;
+	*) return 1 ;;
+	esac
+}
+
 cmd_status() {
+	if [ "${1:-}" = --porcelain ]; then
+		# One line per module: <module> TAB installed|absent TAB ok|<missing requirement>
+		for module in claude-code codex limits approvals github; do
+			is_installed "$module" && state=installed || state=absent
+			printf '%s\t%s\t%s\n' "$module" "$state" "$(requirement "$module")"
+		done
+		return 0
+	fi
 	t "Feed folder:    $FEED_DIR" "Carpeta del feed:      $FEED_DIR"
 	t "Install folder: $FEED_HOME" "Carpeta de instalación: $FEED_HOME"
 	yes_word=$(t installed instalado)
-	settings="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json"
-	config="${CODEX_HOME:-$HOME/.codex}/config.toml"
-	grep -q "event claude-code" "$settings" 2>/dev/null && echo "  claude-code  $yes_word" || echo "  claude-code  -"
-	grep -qF "$SELF" "$config" 2>/dev/null && echo "  codex        $yes_word" || echo "  codex        -"
-	[ -f "$HOME/Library/LaunchAgents/$LABEL_PREFIX.limits.plist" ] && echo "  limits       $yes_word" || echo "  limits       -"
-	grep -q "approve claude-code" "$settings" 2>/dev/null && echo "  approvals    $yes_word" || echo "  approvals    -"
-	[ -f "$HOME/Library/LaunchAgents/$LABEL_PREFIX.github.plist" ] && echo "  github       $yes_word" || echo "  github       -"
+	for module in claude-code codex limits approvals github; do
+		is_installed "$module" && printf '  %-12s %s\n' "$module" "$yes_word" || printf '  %-12s -\n' "$module"
+	done
 }
 
 usage() {
@@ -465,6 +524,6 @@ limits) cmd_limits ;;
 github) cmd_github ;;
 install) cmd_install "${1:-}" ;;
 uninstall) cmd_uninstall "${1:-}" ;;
-status) cmd_status ;;
+status) cmd_status "${1:-}" ;;
 *) usage ;;
 esac

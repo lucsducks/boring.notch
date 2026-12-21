@@ -525,6 +525,9 @@ extension Defaults.Keys {
     static let agentQuotaWarningPercent = Key<Double>("agentQuotaWarningPercent", default: 80)
     /// Lets approval requests from feed modules be answered in the notch.
     static let agentApprovalsEnabled = Key<Bool>("agentApprovalsEnabled", default: false)
+    /// Set once the switches were matched to modules installed before the
+    /// Modules section existed (e.g. from the terminal).
+    static let agentFeedModulesSynced = Key<Bool>("agentFeedModulesSynced", default: false)
     static let enableGradient = Key<Bool>("enableGradient", default: false)
     static let systemEventIndicatorShadow = Key<Bool>("systemEventIndicatorShadow", default: false)
     static let systemEventIndicatorUseAccent = Key<Bool>("systemEventIndicatorUseAccent", default: false)

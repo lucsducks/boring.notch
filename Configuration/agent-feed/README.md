@@ -7,21 +7,30 @@ Boring Notch puede mostrar en el notch:
 - **aprobaciones**: Claude Code te pregunta en el notch antes de usar una herramienta, y tú le das *Allow* o *Deny*;
 - el estado de tus **pull requests de GitHub** (CI en verde, CI con error, cambios pedidos).
 
-La app no lee nada de tus agentes ni de tus cuentas. Solo mira una carpeta que tú eliges,
-donde estos módulos dejan archivos JSON pequeños con estados y porcentajes. Nunca se
-escriben prompts, respuestas, código ni credenciales.
+La app no lee nada de tus agentes ni de tus cuentas. Solo mira la carpeta
+`~/.local/state/boring-notch-feed`, donde estos módulos dejan archivos JSON pequeños con
+estados y porcentajes. Nunca se escriben prompts, respuestas, código ni credenciales.
 
 Cada módulo se instala por separado y se puede quitar cuando quieras.
 
-## 1. Activar el feed en la app
+## 1. Instalar con un clic (recomendado)
 
-1. Abre **Ajustes → Notificaciones → Feed de actividad**.
-2. Activa **Mostrar los agentes de código en el notch**.
-3. Elige la carpeta `~/.local/state/boring-notch-feed`. Si no existe, el primer módulo que instales la crea.
+1. Abre **Ajustes → Notificaciones → Módulos**.
+2. Pulsa **Instalar** en los módulos que quieras, o **Instalar todo lo disponible**.
 
-## 2. Instalar módulos
+No hay que elegir carpeta ni tocar archivos: la app ya lee esa carpeta y activa el feed
+(y las aprobaciones, si instalas ese módulo). Si a esta Mac le falta algo (Claude Code,
+Codex, CodexBar o la CLI de GitHub con sesión iniciada), la fila lo dice y el botón queda
+desactivado. **Quitar** deshace el módulo.
 
-Desde esta carpeta del repositorio:
+La instalación la hace el ayudante interno de Boring Notch, porque la app tiene sandbox y no
+puede editar `~/.claude`, `~/.codex` ni los LaunchAgents. El ayudante solo acepta
+`install`, `uninstall` y `status` para estos cinco módulos.
+
+## 2. Instalar desde la terminal (opcional)
+
+Los scripts viven en `BoringNotchXPCHelper/AgentFeed/` del repositorio (y dentro de la app,
+en el ayudante). Desde esa carpeta:
 
 ```sh
 ./notch-feed install claude-code   # Claude Code: esperando / terminó
@@ -33,26 +42,26 @@ Desde esta carpeta del repositorio:
 ./notch-feed uninstall <módulo>    # quitar uno
 ```
 
-Antes de cambiar algo, cada comando explica qué hará y te pide confirmación. Además, hace
-una copia de respaldo del archivo que toca (`*.bak-notch-feed-<fecha>`). El script se
-copia en `~/.local/share/boring-notch-feed/`, y los hooks apuntan a esa copia.
+Antes de cambiar algo, cada comando explica qué hará y te pide confirmación (`--yes` la
+omite). Además, hace una copia de respaldo del archivo que toca
+(`*.bak-notch-feed-<fecha>`). El script se copia en `~/.local/share/boring-notch-feed/`, y
+los hooks apuntan a esa copia.
 
 | Módulo | Qué cambia en tu Mac |
 | --- | --- |
 | `claude-code` | Agrega 4 hooks a `~/.claude/settings.json` y conserva los tuyos. |
 | `codex` | Configura `notify` en `~/.codex/config.toml`. Si ya tenías otro programa en `notify`, sigue funcionando: notch-feed registra el evento y luego lo llama. Al desinstalar, se restaura tu línea original. |
-| `limits` | Crea un LaunchAgent que cada 5 minutos copia los límites desde la caché compartida de CodexBar. |
+| `limits` | Activa `shareUsageWithCLI` en `~/.config/codexbar/config.json` y crea un LaunchAgent que cada 5 minutos copia los límites desde la caché compartida de CodexBar. |
 | `approvals` | Agrega un hook `PermissionRequest` a `~/.claude/settings.json`. |
 | `github` | Crea un LaunchAgent que consulta tus PR abiertas cada 5 minutos, en solo lectura. |
 
 ### Límites del plan
 
 Los límites salen de [CodexBar](https://github.com/steipete/CodexBar), una app libre (MIT)
-que ya sabe leerlos. Instala CodexBar, inicia sesión allí en Claude y Codex, y activa
-`"shareUsageWithCLI": true` en `~/.config/codexbar/config.json`. Con eso, la app de
-CodexBar deja los porcentajes en
-`~/Library/Application Support/CodexBar/CLIUsageCache/usage.json`. Luego instala el
-módulo `limits`.
+que ya sabe leerlos. Instala CodexBar, ábrelo una vez e inicia sesión allí en Claude y
+Codex. Al instalar el módulo `limits`, se activa `"shareUsageWithCLI": true` en
+`~/.config/codexbar/config.json` (con respaldo). Con eso, CodexBar deja los porcentajes
+en `~/Library/Application Support/CodexBar/CLIUsageCache/usage.json`.
 
 El módulo solo lee ese archivo: no inicia consultas, no lee tokens ni cookies y no toca
 el navegador. Tampoco copia el correo de la cuenta, los créditos ni los costos.

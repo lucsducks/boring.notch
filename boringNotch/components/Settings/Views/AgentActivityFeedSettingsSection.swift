@@ -5,7 +5,7 @@
 //  SPDX-License-Identifier: GPL-3.0-only
 //
 //  Settings for the local agent activity feed (AgentActivityFeedMonitor):
-//  pick the folder the agent hooks write to, or turn the feed off.
+//  one-click modules, the feed on/off switch and, optionally, another folder.
 //
 
 import Defaults
@@ -19,17 +19,10 @@ struct AgentActivityFeedSettingsSection: View {
     @ObservedObject private var monitor = AgentActivityFeedMonitor.shared
 
     var body: some View {
+        AgentFeedModulesSection()
+
         Section {
-            Toggle("Show coding agents in the notch", isOn: Binding(
-                get: { enabled },
-                set: { newValue in
-                    if newValue, bookmark == nil {
-                        monitor.chooseFolder()
-                    } else {
-                        enabled = newValue
-                    }
-                }
-            ))
+            Toggle("Show coding agents in the notch", isOn: $enabled)
 
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
@@ -41,9 +34,10 @@ struct AgentActivityFeedSettingsSection: View {
                         .truncationMode(.middle)
                 }
                 Spacer()
-                Button("Choose…") { monitor.chooseFolder() }
                 if bookmark != nil {
-                    Button("Forget") { monitor.forgetFolder() }
+                    Button("Use Default") { monitor.forgetFolder() }
+                } else {
+                    Button("Choose Another…") { monitor.chooseFolder() }
                 }
             }
         } header: {
@@ -106,6 +100,6 @@ struct AgentActivityFeedSettingsSection: View {
         if let url = monitor.folderURL {
             return url.path
         }
-        return String(localized: "Not set. Suggested: \(AgentActivityFeedMonitor.suggestedFolderURL.path)")
+        return AgentActivityFeedMonitor.suggestedFolderURL.path
     }
 }
